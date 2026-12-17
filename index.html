@@ -1,9 +1,77 @@
 <!DOCTYPE html>
-<html lang="ko"><head>
+<html lang="ko">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>팀 휴가관리</title>
-<style>html,body{margin:0;height:100%}iframe{border:0;width:100%;height:100%}</style>
-</head><body>
-<iframe src="https://script.google.com/macros/s/AKfycbxU_2FpCXb1rdL5jPdbxMcZ7ejNubLP3Po4zbu3eNeIbKc1YUeAyKhxQ9V-uPf_te95Rg/exec" allow="clipboard-write"></iframe>
-</body></html>
+<style>
+html,body{margin:0;height:100%;background:#f4f6fb;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0}
+iframe.on{opacity:1}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;color:#0f172a}
+#ov[hidden]{display:none}
+#ov h2{margin:0 0 8px;font-size:18px}
+#ov p{margin:0 0 18px;color:#64748b;font-size:14px;line-height:1.6;white-space:pre-line}
+.btn{display:block;width:100%;max-width:320px;box-sizing:border-box;margin:0 0 10px;padding:14px;border:0;border-radius:14px;font-size:15px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.pri{background:#4f46e5;color:#fff}
+.sec{background:#e8ecf3;color:#0f172a}
+#acts{display:none;width:100%;flex-direction:column;align-items:center}
+</style>
+</head>
+<body>
+<iframe id="f" title="팀 휴가관리"></iframe>
+<div id="ov">
+  <h2 id="t">불러오는 중…</h2>
+  <p id="m"></p>
+  <div id="acts">
+    <button class="btn pri" id="login">구글 로그인</button>
+    <button class="btn sec" id="retry">로그인 후 다시 불러오기</button>
+    <a class="btn sec" id="open" target="_top">새 창에서 직접 열기</a>
+  </div>
+</div>
+<script>
+const EXEC = 'https://script.google.com/macros/s/AKfycbxU_2FpCXb1rdL5jPdbxMcZ7ejNubLP3Po4zbu3eNeIbKc1YUeAyKhxQ9V-uPf_te95Rg/exec';
+const WAIT_MS = 6000;                       // 이 시간 안에 앱이 응답하지 않으면 로그인 안내를 띄운다
+const q = location.search || '';            // ?page=admin 같은 값을 앱에 그대로 전달
+const $ = id => document.getElementById(id);
+const f = $('f'), ov = $('ov');
+let ready = false, timer = null, popup = null;
+
+const appUrl = () => EXEC + q;
+const loginUrl = () => 'https://accounts.google.com/AccountChooser?continue=' + encodeURIComponent(appUrl());
+
+function load(){
+  ready = false;
+  f.classList.remove('on');
+  ov.hidden = false; $('acts').style.display = 'none';
+  $('t').textContent = '불러오는 중…'; $('m').textContent = '';
+  f.src = 'about:blank';
+  setTimeout(() => { f.src = appUrl(); }, 30);
+  clearTimeout(timer);
+  timer = setTimeout(needLogin, WAIT_MS);
+}
+function needLogin(){
+  if (ready) return;
+  $('t').textContent = '구글 로그인이 필요합니다';
+  $('m').textContent = '등록된 구글 계정으로 로그인한 뒤\n"로그인 후 다시 불러오기"를 눌러 주세요.\n(로그인 상태여도 계속 이 화면이면 "새 창에서 직접 열기"를 이용하세요.)';
+  $('open').href = appUrl();
+  $('acts').style.display = 'flex';
+}
+
+// 앱 화면이 열리면 Index.html 이 보내는 신호를 받는다
+window.addEventListener('message', e => {
+  if (e.data !== 'leave-app-ready') return;
+  if (!/\.googleusercontent\.com$/.test(new URL(e.origin).hostname)) return;
+  ready = true; clearTimeout(timer);
+  ov.hidden = true; f.classList.add('on');
+});
+
+$('login').onclick = () => { popup = window.open(loginUrl(), '_blank'); };
+$('retry').onclick = load;
+// 로그인 창에서 돌아오면 자동으로 다시 시도
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !ready && popup) { popup = null; load(); } });
+
+load();
+</script>
+</body>
+</html>
